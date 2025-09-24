@@ -1,0 +1,610 @@
+<html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>评分小程序</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+  <!-- 配置Tailwind自定义颜色和字体 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3b82f6',
+            secondary: '#64748b',
+            accent: '#10b981',
+            neutral: '#f1f5f9',
+            danger: '#ef4444'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-shadow {
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      }
+      .transition-custom {
+        transition: all 0.3s ease;
+      }
+      .person-badge {
+        width: 2.5rem;
+        height: 2.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+  <!-- 标题区域 -->
+  <header class="text-center mb-10">
+    <h1 class="text-[clamp(1.8rem,4vw,2.5rem)] font-bold text-gray-800 mb-2">评分小程序</h1>
+    <p class="text-gray-600 text-lg">评分范围：1-35号（不含24、28号）· 共33人 · 5个评价维度</p>
+    <p class="text-gray-500 italic">评分档次：90、80、70、60、50分 | 计算方式：各维度去除最高最低分后取平均，总评为五维度平均分</p>
+  </header>
+
+  <!-- 人员评分情况概览 -->
+  <div class="bg-white rounded-xl p-6 card-shadow mb-8">
+    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+      <i class="fa fa-users text-primary mr-2"></i>人员评分情况
+    </h2>
+    <p class="text-gray-600 mb-4">显示33位人员的评分人数（点击ID可查看详情）</p>
+
+    <div class="flex flex-wrap gap-2" id="peopleGrid">
+      <!-- 人员徽章将通过JavaScript动态生成 -->
+    </div>
+
+    <div class="mt-4 text-sm text-gray-500">
+                <span class="inline-flex items-center mr-4">
+                    <span class="w-3 h-3 bg-green-100 border border-green-500 rounded-full inline-block mr-1"></span>
+                    已评分
+                </span>
+      <span class="inline-flex items-center">
+                    <span class="w-3 h-3 bg-gray-100 border border-gray-300 rounded-full inline-block mr-1"></span>
+                    未评分
+                </span>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <!-- 左侧：评分表单 -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-xl p-6 card-shadow">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+          <i class="fa fa-pencil-square-o text-primary mr-2"></i>评分录入
+        </h2>
+
+        <div class="mb-6">
+          <label for="personId" class="block text-gray-700 font-medium mb-2">被评分人ID (1-35，不含24、28)</label>
+          <input type="number" id="personId" min="1" max="35" value="1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-custom">
+          <p id="invalidIdWarning" class="text-danger text-sm mt-1 hidden">提示：24号和28号不在评分范围内</p>
+        </div>
+
+        <form id="scoringForm" class="space-y-4">
+          <div class="p-4 border border-gray-200 rounded-lg bg-neutral">
+            <label class="block text-gray-700 font-medium mb-2">1. 政治思想</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="political" data-score="90">90分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="political" data-score="80">80分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="political" data-score="70">70分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="political" data-score="60">60分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="political" data-score="50">50分</button>
+            </div>
+            <input type="hidden" id="politicalScore" name="political" value="">
+          </div>
+
+          <div class="p-4 border border-gray-200 rounded-lg bg-neutral">
+            <label class="block text-gray-700 font-medium mb-2">2. 道德品质</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="morality" data-score="90">90分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="morality" data-score="80">80分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="morality" data-score="70">70分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="morality" data-score="60">60分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="morality" data-score="50">50分</button>
+            </div>
+            <input type="hidden" id="moralityScore" name="morality" value="">
+          </div>
+
+          <div class="p-4 border border-gray-200 rounded-lg bg-neutral">
+            <label class="block text-gray-700 font-medium mb-2">3. 学习态度</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="study" data-score="90">90分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="study" data-score="80">80分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="study" data-score="70">70分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="study" data-score="60">60分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="study" data-score="50">50分</button>
+            </div>
+            <input type="hidden" id="studyScore" name="study" value="">
+          </div>
+
+          <div class="p-4 border border-gray-200 rounded-lg bg-neutral">
+            <label class="block text-gray-700 font-medium mb-2">4. 集体观念</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="collective" data-score="90">90分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="collective" data-score="80">80分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="collective" data-score="70">70分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="collective" data-score="60">60分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="collective" data-score="50">50分</button>
+            </div>
+            <input type="hidden" id="collectiveScore" name="collective" value="">
+          </div>
+
+          <div class="p-4 border border-gray-200 rounded-lg bg-neutral">
+            <label class="block text-gray-700 font-medium mb-2">5. 遵章守纪</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="discipline" data-score="90">90分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="discipline" data-score="80">80分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="discipline" data-score="70">70分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="discipline" data-score="60">60分</button>
+              <button type="button" class="score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom" data-item="discipline" data-score="50">50分</button>
+            </div>
+            <input type="hidden" id="disciplineScore" name="discipline" value="">
+          </div>
+
+          <div class="pt-4">
+            <button type="submit" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-3 px-4 rounded-lg transition-custom flex items-center justify-center">
+              <i class="fa fa-save mr-2"></i>提交评分
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 右侧：结果展示 -->
+    <div>
+      <!-- 当前进度 -->
+      <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+          <i class="fa fa-bar-chart text-primary mr-2"></i>评分进度
+        </h2>
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-sm mb-1">
+              <span>已评分人数</span>
+              <span id="completedCount">0</span>/33
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+              <div id="progressBar" class="bg-accent h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="text-sm text-gray-500 italic mt-2">
+            <i class="fa fa-info-circle text-primary mr-1"></i>进度按已评分的有效人数计算
+          </div>
+        </div>
+      </div>
+
+      <!-- 结果显示 -->
+      <div class="bg-white rounded-xl p-6 card-shadow">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+          <i class="fa fa-trophy text-primary mr-2"></i>评分结果
+        </h2>
+
+        <div class="mb-4">
+          <label for="resultPersonId" class="block text-gray-700 font-medium mb-2">查看人员 (1-35，不含24、28)</label>
+          <input type="number" id="resultPersonId" min="1" max="35" value="1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-custom">
+          <button id="viewResultBtn" class="mt-2 w-full bg-secondary hover:bg-secondary/90 text-white font-medium py-2 px-4 rounded-lg transition-custom">
+            查看结果
+          </button>
+        </div>
+
+        <div id="resultContainer" class="space-y-3 hidden">
+          <div class="flex justify-between items-center mb-2">
+            <div class="text-sm text-gray-500 italic">
+              <i class="fa fa-calculator text-primary mr-1"></i>各维度分数已去除最高和最低分
+            </div>
+            <div class="text-sm font-medium">
+              评分人数: <span id="totalVotesCount">0</span>
+            </div>
+          </div>
+
+          <div class="p-3 border border-gray-200 rounded-lg bg-neutral">
+            <div class="flex justify-between">
+              <span class="font-medium">政治思想:</span>
+              <span id="politicalResult">-</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              基于 <span id="politicalVotesCount">0</span> 次评分
+            </div>
+          </div>
+          <div class="p-3 border border-gray-200 rounded-lg bg-neutral">
+            <div class="flex justify-between">
+              <span class="font-medium">道德品质:</span>
+              <span id="moralityResult">-</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              基于 <span id="moralityVotesCount">0</span> 次评分
+            </div>
+          </div>
+          <div class="p-3 border border-gray-200 rounded-lg bg-neutral">
+            <div class="flex justify-between">
+              <span class="font-medium">学习态度:</span>
+              <span id="studyResult">-</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              基于 <span id="studyVotesCount">0</span> 次评分
+            </div>
+          </div>
+          <div class="p-3 border border-gray-200 rounded-lg bg-neutral">
+            <div class="flex justify-between">
+              <span class="font-medium">集体观念:</span>
+              <span id="collectiveResult">-</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              基于 <span id="collectiveVotesCount">0</span> 次评分
+            </div>
+          </div>
+          <div class="p-3 border border-gray-200 rounded-lg bg-neutral">
+            <div class="flex justify-between">
+              <span class="font-medium">遵章守纪:</span>
+              <span id="disciplineResult">-</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              基于 <span id="disciplineVotesCount">0</span> 次评分
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-300 mt-2">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-lg">总评:</span>
+              <span id="totalResult" class="font-bold text-lg text-primary">-</span>
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+              五个维度平均分的平均值
+            </div>
+          </div>
+        </div>
+
+        <div id="noResultMessage" class="text-center py-6 text-gray-500">
+          暂无该人员的评分数据
+        </div>
+
+        <div id="invalidResultIdMessage" class="text-center py-6 text-danger hidden">
+          该人员不在评分范围内（24号和28号不参与评分）
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部信息 -->
+  <footer class="mt-12 text-center text-gray-500 text-sm">
+    <p>评分小程序 © 2023 | 数据仅保存在当前浏览器中，刷新页面不会丢失</p>
+  </footer>
+</div>
+
+<!-- 通知提示 -->
+<div id="notification" class="fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-all duration-300 flex items-center">
+  <i id="notificationIcon" class="mr-2"></i>
+  <span id="notificationMessage"></span>
+</div>
+
+<script>
+  // 初始化数据存储
+  let scoreData = JSON.parse(localStorage.getItem('scoreData')) || {};
+  const excludedIds = [24, 28]; // 排除的编号
+  const totalPeople = 33; // 35-2=33
+  const scoreItems = ['political', 'morality', 'study', 'collective', 'discipline'];
+  const itemNames = {
+    'political': '政治思想',
+    'morality': '道德品质',
+    'study': '学习态度',
+    'collective': '集体观念',
+    'discipline': '遵章守纪'
+  };
+
+  // DOM 元素
+  const scoringForm = document.getElementById('scoringForm');
+  const scoreButtons = document.querySelectorAll('.score-btn');
+  const personIdInput = document.getElementById('personId');
+  const resultPersonIdInput = document.getElementById('resultPersonId');
+  const viewResultBtn = document.getElementById('viewResultBtn');
+  const resultContainer = document.getElementById('resultContainer');
+  const noResultMessage = document.getElementById('noResultMessage');
+  const invalidIdWarning = document.getElementById('invalidIdWarning');
+  const invalidResultIdMessage = document.getElementById('invalidResultIdMessage');
+  const completedCountEl = document.getElementById('completedCount');
+  const progressBar = document.getElementById('progressBar');
+  const notification = document.getElementById('notification');
+  const notificationIcon = document.getElementById('notificationIcon');
+  const notificationMessage = document.getElementById('notificationMessage');
+  const peopleGrid = document.getElementById('peopleGrid');
+  const totalVotesCountEl = document.getElementById('totalVotesCount');
+
+  // 检查ID是否有效（不在排除列表中）
+  function isValidId(id) {
+    return !excludedIds.includes(parseInt(id));
+  }
+
+  // 生成人员评分情况网格
+  function generatePeopleGrid() {
+    peopleGrid.innerHTML = '';
+
+    // 生成1-35号人员徽章，排除24和28号
+    for (let i = 1; i <= 35; i++) {
+      if (!isValidId(i)) continue;
+
+      // 检查该人员是否有评分数据
+      const hasVotes = scoreData[i] && scoreData[i].votes && scoreData[i].votes.length > 0;
+      const voteCount = hasVotes ? scoreData[i].votes.length : 0;
+
+      // 创建人员徽章
+      const badge = document.createElement('div');
+      badge.className = `person-badge ${hasVotes ? 'bg-green-100 border border-green-500 text-green-800' : 'bg-gray-100 border border-gray-300 text-gray-600'} cursor-pointer transition-custom hover:scale-110`;
+      badge.innerHTML = `${i}`;
+
+      // 添加 tooltip 显示评分人数
+      badge.title = `ID: ${i} | 评分人数: ${voteCount}`;
+
+      // 点击徽章查看该人员详情
+      badge.addEventListener('click', () => {
+        personIdInput.value = i;
+        resultPersonIdInput.value = i;
+        viewResults(i);
+
+        // 滚动到评分表单
+        personIdInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        // 高亮显示当前选中的徽章
+        document.querySelectorAll('.person-badge').forEach(b => {
+          b.classList.remove('ring-2', 'ring-primary', 'ring-offset-2');
+        });
+        badge.classList.add('ring-2', 'ring-primary', 'ring-offset-2');
+      });
+
+      peopleGrid.appendChild(badge);
+    }
+  }
+
+  // 更新进度显示
+  function updateProgress() {
+    let completedCount = 0;
+    // 遍历所有可能的ID，检查是否已评分且ID有效
+    for (let i = 1; i <= 35; i++) {
+      if (isValidId(i) && scoreData[i] && scoreData[i].votes && scoreData[i].votes.length > 0) {
+        completedCount++;
+      }
+    }
+    completedCountEl.textContent = completedCount;
+    const progress = (completedCount / totalPeople) * 100;
+    progressBar.style.width = `${progress}%`;
+
+    // 更新人员网格
+    generatePeopleGrid();
+  }
+
+  // 显示通知
+  function showNotification(message, isSuccess = true) {
+    notificationMessage.textContent = message;
+    notificationIcon.className = isSuccess ? 'fa fa-check-circle text-green-500' : 'fa fa-exclamation-circle text-red-500';
+    notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg transform transition-all duration-300 flex items-center ${
+            isSuccess ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'
+    }`;
+
+    setTimeout(() => {
+      notification.className = 'fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-all duration-300 flex items-center';
+    }, 3000);
+  }
+
+  // 处理评分按钮点击
+  scoreButtons.forEach(button => {
+    button.addEventListener('click', function() {
+      const item = this.getAttribute('data-item');
+      const score = this.getAttribute('data-score');
+
+      // 重置同组按钮样式
+      document.querySelectorAll(`.score-btn[data-item="${item}"]`).forEach(btn => {
+        btn.className = 'score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom';
+      });
+
+      // 设置当前按钮样式
+      this.className = 'score-btn px-4 py-2 rounded bg-primary text-white border border-primary transition-custom';
+
+      // 更新隐藏输入框的值
+      document.getElementById(`${item}Score`).value = score;
+    });
+  });
+
+  // 检查并显示无效ID警告
+  function checkIdValidity(inputEl, warningEl) {
+    const id = inputEl.value;
+    if (excludedIds.includes(parseInt(id))) {
+      warningEl.classList.remove('hidden');
+      return false;
+    } else {
+      warningEl.classList.add('hidden');
+      return true;
+    }
+  }
+
+  // 处理表单提交
+  scoringForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const personId = personIdInput.value;
+    if (!personId || personId < 1 || personId > 35) {
+      showNotification('请输入有效的人员ID (1-35)', false);
+      return;
+    }
+
+    // 检查是否为排除的ID
+    if (!isValidId(personId)) {
+      showNotification('24号和28号不在评分范围内', false);
+      invalidIdWarning.classList.remove('hidden');
+      return;
+    }
+
+    // 收集评分
+    const scores = {};
+    let isValid = true;
+
+    scoreItems.forEach(item => {
+      const score = document.getElementById(`${item}Score`).value;
+      if (!score) {
+        isValid = false;
+        return;
+      }
+      scores[item] = parseInt(score);
+    });
+
+    if (!isValid) {
+      showNotification('请完成所有项目的评分', false);
+      return;
+    }
+
+    // 保存评分
+    if (!scoreData[personId]) {
+      scoreData[personId] = {
+        votes: []
+      };
+    }
+
+    scoreData[personId].votes.push(scores);
+    localStorage.setItem('scoreData', JSON.stringify(scoreData));
+
+    // 重置表单
+    scoreButtons.forEach(btn => {
+      btn.className = 'score-btn px-4 py-2 rounded bg-white border border-gray-300 hover:bg-primary hover:text-white hover:border-primary transition-custom';
+    });
+    scoreItems.forEach(item => {
+      document.getElementById(`${item}Score`).value = '';
+    });
+
+    const voteCount = scoreData[personId].votes.length;
+    showNotification(`已成功提交对第${personId}号人员的评分（第${voteCount}次评分）`);
+    updateProgress();
+    viewResults(personId); // 自动显示当前人员结果
+  });
+
+  // 计算平均分（去除最高和最低分）
+  function calculateAverage(scoresArray) {
+    // 显示参与评分的总次数
+    const voteCount = scoresArray.length;
+
+    if (voteCount === 0) {
+      return { average: '-', count: 0 };
+    }
+
+    if (voteCount <= 2) {
+      // 如果评分数量小于等于2，直接取平均分
+      const sum = scoresArray.reduce((acc, score) => acc + score, 0);
+      return {
+        average: (sum / voteCount).toFixed(1),
+        count: voteCount
+      };
+    }
+
+    // 排序后去除最高和最低分
+    const sorted = [...scoresArray].sort((a, b) => a - b);
+    const filtered = sorted.slice(1, -1); // 去除第一个（最低）和最后一个（最高）
+    const sum = filtered.reduce((acc, score) => acc + score, 0);
+
+    return {
+      average: (sum / filtered.length).toFixed(1),
+      count: voteCount
+    };
+  }
+
+  // 查看结果
+  function viewResults(personId) {
+    // 先隐藏所有消息容器
+    resultContainer.classList.add('hidden');
+    noResultMessage.classList.add('hidden');
+    invalidResultIdMessage.classList.add('hidden');
+
+    // 检查是否为排除的ID
+    if (!isValidId(personId)) {
+      invalidResultIdMessage.classList.remove('hidden');
+      return;
+    }
+
+    if (!scoreData[personId] || !scoreData[personId].votes || scoreData[personId].votes.length === 0) {
+      noResultMessage.classList.remove('hidden');
+      return;
+    }
+
+    resultContainer.classList.remove('hidden');
+
+    const votes = scoreData[personId].votes;
+    const voteCount = votes.length;
+    totalVotesCountEl.textContent = voteCount;
+
+    const averages = {};
+    let totalSum = 0;
+    let validItems = 0;
+
+    // 计算每个项目的平均分
+    scoreItems.forEach(item => {
+      const scores = votes.map(vote => vote[item]);
+      const result = calculateAverage(scores);
+      averages[item] = result.average;
+
+      // 显示每个维度的评分次数
+      document.getElementById(`${item}VotesCount`).textContent = result.count;
+
+      if (result.average !== '-') {
+        totalSum += parseFloat(result.average);
+        validItems++;
+      }
+
+      document.getElementById(`${item}Result`).textContent = result.average;
+    });
+
+    // 计算总评（五个维度平均分的平均值）
+    const totalAvg = validItems > 0 ? (totalSum / validItems).toFixed(1) : '-';
+    document.getElementById('totalResult').textContent = totalAvg;
+
+    // 高亮显示当前查看的人员徽章
+    document.querySelectorAll('.person-badge').forEach(badge => {
+      if (parseInt(badge.textContent) === parseInt(personId)) {
+        badge.classList.add('ring-2', 'ring-primary', 'ring-offset-2');
+      } else {
+        badge.classList.remove('ring-2', 'ring-primary', 'ring-offset-2');
+      }
+    });
+  }
+
+  // 查看结果按钮点击
+  viewResultBtn.addEventListener('click', function() {
+    const personId = resultPersonIdInput.value;
+    if (personId && personId >= 1 && personId <= 35) {
+      viewResults(personId);
+    } else {
+      showNotification('请输入有效的人员ID (1-35)', false);
+    }
+  });
+
+  // 监听ID输入变化，显示警告
+  personIdInput.addEventListener('input', function() {
+    checkIdValidity(this, invalidIdWarning);
+  });
+
+  resultPersonIdInput.addEventListener('input', function() {
+    const personId = this.value;
+    if (personId && personId >= 1 && personId <= 35) {
+      viewResults(personId);
+    }
+  });
+
+  // 初始化
+  generatePeopleGrid();
+  updateProgress();
+  checkIdValidity(personIdInput, invalidIdWarning);
+  viewResults(resultPersonIdInput.value);
+</script>
+
+
+</body></html>
